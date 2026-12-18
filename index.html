@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SOK — Cold-Pressed Orange, Shipped Wholesale</title>
+<meta name="claude:search" content="Interactive 3D landing page for SOK orange juice. Spin and tap a juice carton, scroll to tip and pour it into a wooden wholesale crate of oranges, which cascade into a tape-sealed shipping box. Call and email buttons at the end. Scrollytelling, three.js product demo." />
+<style>
+:root{--cream:#f6f2eb;--ink:#171717;--red:#e84e1c;--btn:#fff9f5;--rule:rgba(23,23,23,.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:auto}
+body{background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+@media(prefers-color-scheme:dark){:root{--cream:#f6f2eb}}
+.hdr{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 18px 10px;background:rgba(246,242,235,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.mark{font-weight:900;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.btn{display:inline-block;background:var(--red);color:var(--btn);text-decoration:none;font-weight:800;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;padding:11px 20px;border-radius:999px;box-shadow:0 8px 22px rgba(232,78,28,.28);border:0}
+.btn.alt{background:var(--ink);box-shadow:0 8px 22px rgba(23,23,23,.2)}
+#stage{position:fixed;inset:0;z-index:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#track{height:820vh;position:relative;z-index:0}
+.cap{position:fixed;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:10;text-align:center;padding:0 24px;pointer-events:none;transition:opacity .35s,transform .35s}
+.cap.hide{opacity:0;transform:translateY(8px)}
+.cap small{display:block;font-size:.7rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:6px}
+.cap h2{font-size:1.45rem;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.cap p{font-size:.85rem;color:rgba(23,23,23,.72);margin-top:6px}
+.cta{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .45s,transform .45s}
+.cta.show{opacity:1;transform:none;pointer-events:auto}
+.cta h2{font-size:1.5rem;font-weight:900;letter-spacing:-.02em}
+.cta .row{display:flex;gap:10px}
+.cta .credit{font-size:.62rem;color:rgba(23,23,23,.5)}
+#load{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:var(--cream);font-weight:900;letter-spacing:.2em;text-transform:uppercase;transition:opacity .5s}
+#load.done{opacity:0;pointer-events:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header class="hdr"><a class="mark" href="#">SOK</a><a class="btn" href="tel:+10000000000">Call now</a></header>
+<div id="stage"></div>
+<div id="track"></div>
+<div class="cap" id="cap"><small id="capK"></small><h2 id="capH"></h2><p id="capP"></p></div>
+<div class="cta" id="cta">
+  <h2>Order SOK wholesale.</h2>
+  <div class="row"><a class="btn" href="tel:+10000000000">Call now</a><a class="btn alt" href="mailto:orders@sok.example?subject=SOK%20wholesale%20order">Email</a></div>
+  <div class="credit">3D carton: “Orange juice box” by matousekfoto, CC BY 4.0</div>
+</div>
+<div id="load"><div style="text-align:center"><div>SOK</div><div id="loadMsg" style="font-size:.7rem;letter-spacing:.05em;text-transform:none;font-weight:600;margin-top:14px;max-width:280px;color:#555">Loading…</div></div></div>
+<script>
+window.__msg=function(t){var e=document.getElementById("loadMsg");if(e)e.textContent=t};
+window.addEventListener("error",function(e){window.__msg("Error: "+(e.message||"script failed")+(e.filename?" @"+e.filename.slice(-30):""))});
+window.addEventListener("unhandledrejection",function(e){window.__msg("Error: "+(e.reason&&e.reason.message||e.reason))});
+setTimeout(function(){if(!window.__started)window.__msg("Still loading… if this stays, your viewer is blocking the 3D engine (cdn.jsdelivr.net). Open the file in Safari or Chrome.")},7000);
+</script>
+
+<script>
+const CFG = {
+  N: 22, R: 0.16, g: 14, fps: 60,
+  crate: { W: 1.7, D: 1.0, H: 0.7, Hg: 0.3, fx: 0.3, fy: -1.5 },
+  box: { W: 1.8, D: 1.1, H: 1.0, t: 0.04, cx: 1.35, by: -3.2 },
+  T: { spawn0: 0.15, spawnGap: 0.06, tiltStart: 3.0, tiltEnd: 5.6, gateStart: 3.7, gateEnd: 4.4, end: 8.0 },
+  tiltMax: 68 * Math.PI / 180
+};
+function sstep(a, b, x) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+function crateTilt(u) { return CFG.tiltMax * sstep(CFG.T.tiltStart, CFG.T.tiltEnd, u); }
+function gateOpen(u) { return sstep(CFG.T.gateStart, CFG.T.gateEnd, u); }
+
+function simulate() {
+  const { N, R, g, crate: C, box: B, T } = CFG;
+  const dt = 1 / 120, rec = 2;
+  const pivW = [C.fx + C.W / 2, C.fy];
+  // seeded rng
+  let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const o = [];
+  const spawnPts = [];
+  for (let i = 0; i < N; i++) {
+    const t0 = T.spawn0 + i * T.spawnGap;
+    let x, z, tries = 0;
+    do {
+      x = (rnd() - 0.5) * (C.W - 0.75) - 0.08; z = (rnd() - 0.5) * (C.D - 0.5); tries++;
+    } while (tries < 40 && spawnPts.some(p => t0 - p.t < 0.7 && Math.hypot(p.x - x, p.z - z) < 0.36));
+    spawnPts.push({ t: t0, x, z });
+    o.push({ p: [C.fx + x, C.fy + C.H + 0.6, z], v: [0, -0.4, 0], q: [0, 0, 0, 1], w: [rnd() * 2, rnd() * 2, rnd() * 2], t0, on: false });
+  }
+  // box slabs (world)
+  const bx = B.cx, hb = B.H / 2;
+  const boxSlabs = [
+    { c: [bx, B.by + B.t / 2, 0], h: [B.W / 2, B.t / 2, B.D / 2] },
+    { c: [bx - B.W / 2 + B.t / 2, B.by + hb, 0], h: [B.t / 2, hb, B.D / 2] },
+    { c: [bx + B.W / 2 - B.t / 2, B.by + hb, 0], h: [B.t / 2, hb, B.D / 2] },
+    { c: [bx, B.by + hb, -B.D / 2 + B.t / 2], h: [B.W / 2, hb, B.t / 2] },
+    { c: [bx, B.by + hb, B.D / 2 - B.t / 2], h: [B.W / 2, hb, B.t / 2] }
+  ];
+  const steps = Math.round(T.end / dt), nFrames = Math.floor(steps / rec) + 1;
+  const frames = new Float32Array(nFrames * N * 8);
+  let fi = 0;
+  const eOrange = 0.28, eWall = 0.25;
+
+  function hitSlab(p, v, cL, hL, ca, sa, ox, oy, wc, contactN) {
+    // p world -> local
+    const dx = p[0] - pivW[0], dy = p[1] - pivW[1];
+    const lx = C.W / 2 + (dx * ca + dy * sa), ly = (-dx * sa + dy * ca), lz = p[2];
+    const qx = Math.max(cL[0] - hL[0], Math.min(cL[0] + hL[0], lx));
+    const qy = Math.max(cL[1] - hL[1], Math.min(cL[1] + hL[1], ly));
+    const qz = Math.max(cL[2] - hL[2], Math.min(cL[2] + hL[2], lz));
+    let nx = lx - qx, ny = ly - qy, nz = lz - qz, d = Math.hypot(nx, ny, nz);
+    if (d >= R) return false;
+    if (d < 1e-6) { // center inside: push out along least penetration
+      const ex = hL[0] - Math.abs(lx - cL[0]), ey = hL[1] - Math.abs(ly - cL[1]), ez = hL[2] - Math.abs(lz - cL[2]);
+      nx = ny = nz = 0;
+      if (ex <= ey && ex <= ez) nx = lx >= cL[0] ? 1 : -1; else if (ey <= ez) ny = ly >= cL[1] ? 1 : -1; else nz = lz >= cL[2] ? 1 : -1;
+      d = -Math.min(ex, ey, ez);
+    } else { nx /= d; ny /= d; nz /= d; }
+    // local normal -> world (rotate by +a): a = -theta; ca=cos(a), sa=sin(a) where local->world uses [ca -sa; sa ca]
+    const wx = nx * ca - ny * sa, wy = nx * sa + ny * ca, wz = nz;
+    const pen = R - d;
+    p[0] += wx * pen; p[1] += wy * pen; p[2] += wz * pen;
+    // wall velocity
+    const vwx = wc * -(p[1] - pivW[1]), vwy = wc * (p[0] - pivW[0]);
+    let rx = v[0] - vwx, ry = v[1] - vwy, rz = v[2];
+    const vn = rx * wx + ry * wy + rz * wz;
+    if (vn < 0) { const k = (1 + eWall) * vn; rx -= k * wx; ry -= k * wy; rz -= k * wz; }
+    rx *= 0.9985; ry *= 0.9985; rz *= 0.9985;
+    v[0] = rx + vwx; v[1] = ry + vwy; v[2] = rz;
+    contactN[0] = wx; contactN[1] = wy; contactN[2] = wz;
+    return true;
+  }
+
+  let u = 0;
+  for (let st = 0; st <= steps; st++) {
+    if (st % rec === 0) {
+      const base = fi * N * 8;
+      for (let i = 0; i < N; i++) {
+        const k = base + i * 8, a = o[i];
+        const sc = u < a.t0 ? 0 : (() => { const x = Math.min(1, (u - a.t0) / 0.22); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); })();
+        frames[k] = a.p[0]; frames[k + 1] = a.p[1]; frames[k + 2] = a.p[2];
+        frames[k + 3] = a.q[0]; frames[k + 4] = a.q[1]; frames[k + 5] = a.q[2]; frames[k + 6] = a.q[3]; frames[k + 7] = sc;
+      }
+      fi++;
+    }
+    if (st === steps) break;
+    const th = crateTilt(u), th2 = crateTilt(u + dt), wc = -(th2 - th) / dt;
+    const a = -th, ca = Math.cos(a), sa = Math.sin(a);
+    const open = gateOpen(u), hg = C.Hg * (1 - open);
+    const hw = C.D / 2 + 0.08;
+    const slabs = [
+      [[0, -0.04, 0], [C.W / 2 + 0.08, 0.04, hw]],
+      [[-C.W / 2 - 0.04, C.H / 2, 0], [0.04, C.H / 2, hw]],
+      [[0, C.H / 2, -C.D / 2 - 0.04], [C.W / 2 + 0.08, C.H / 2, 0.04]],
+      [[0, C.H / 2, C.D / 2 + 0.04], [C.W / 2 + 0.08, C.H / 2, 0.04]]
+    ];
+    if (hg > 0.012) slabs.push([[C.W / 2 + 0.04, hg / 2, 0], [0.04, hg / 2, hw]]);
+    u += dt;
+    const cn = [0, 0, 0];
+    for (let i = 0; i < N; i++) {
+      const b = o[i];
+      if (u < b.t0) continue;
+      b.on = true;
+      b.v[1] -= g * dt;
+      b.p[0] += b.v[0] * dt; b.p[1] += b.v[1] * dt; b.p[2] += b.v[2] * dt;
+      let contact = false;
+      for (const sl of slabs) if (hitSlab(b.p, b.v, sl[0], sl[1], ca, sa, 0, 0, wc, cn)) contact = true;
+      // box (static): treat as crate-style with a=0 by direct AABB
+      for (const sl of boxSlabs) {
+        const qx = Math.max(sl.c[0] - sl.h[0], Math.min(sl.c[0] + sl.h[0], b.p[0]));
+        const qy = Math.max(sl.c[1] - sl.h[1], Math.min(sl.c[1] + sl.h[1], b.p[1]));
+        const qz = Math.max(sl.c[2] - sl.h[2], Math.min(sl.c[2] + sl.h[2], b.p[2]));
+        let nx = b.p[0] - qx, ny = b.p[1] - qy, nz = b.p[2] - qz, d = Math.hypot(nx, ny, nz);
+        if (d >= R || d < 1e-6) continue;
+        nx /= d; ny /= d; nz /= d; const pen = R - d;
+        b.p[0] += nx * pen; b.p[1] += ny * pen; b.p[2] += nz * pen;
+        const vn = b.v[0] * nx + b.v[1] * ny + b.v[2] * nz;
+        if (vn < 0) { const k = (1 + eWall) * vn; b.v[0] -= k * nx; b.v[1] -= k * ny; b.v[2] -= k * nz; }
+        b.v[0] *= 0.998; b.v[2] *= 0.998;
+        cn[0] = nx; cn[1] = ny; cn[2] = nz; contact = true;
+      }
+      b.contact = contact; b.cn = [cn[0], cn[1], cn[2]];
+    }
+    for (let it = 0; it < 3; it++) {
+      for (let i = 0; i < N; i++) {
+        const A = o[i]; if (!A.on) continue;
+        for (let j = i + 1; j < N; j++) {
+          const Bo = o[j]; if (!Bo.on) continue;
+          const dx = Bo.p[0] - A.p[0], dy = Bo.p[1] - A.p[1], dz = Bo.p[2] - A.p[2];
+          const d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 >= 4 * R * R || d2 < 1e-10) continue;
+          const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, pen = (2 * R - d) / 2;
+          A.p[0] -= nx * pen; A.p[1] -= ny * pen; A.p[2] -= nz * pen;
+          Bo.p[0] += nx * pen; Bo.p[1] += ny * pen; Bo.p[2] += nz * pen;
+          const vn = (Bo.v[0] - A.v[0]) * nx + (Bo.v[1] - A.v[1]) * ny + (Bo.v[2] - A.v[2]) * nz;
+          if (vn < 0) { const k = -(1 + eOrange) * vn / 2; A.v[0] -= k * nx; A.v[1] -= k * ny; A.v[2] -= k * nz; Bo.v[0] += k * nx; Bo.v[1] += k * ny; Bo.v[2] += k * nz; }
+        }
+      }
+    }
+    // spin
+    for (let i = 0; i < N; i++) {
+      const b = o[i]; if (!b.on) continue;
+      if (b.contact) {
+        const n = b.cn, v = b.v;
+        const tx = n[1] * v[2] - n[2] * v[1], ty = n[2] * v[0] - n[0] * v[2], tz = n[0] * v[1] - n[1] * v[0];
+        b.w[0] += (tx / R - b.w[0]) * 0.15; b.w[1] += (ty / R - b.w[1]) * 0.15; b.w[2] += (tz / R - b.w[2]) * 0.15;
+      } else { b.w[0] *= 0.998; b.w[1] *= 0.998; b.w[2] *= 0.998; }
+      const wl = Math.hypot(b.w[0], b.w[1], b.w[2]);
+      if (wl > 1e-5) {
+        const h = wl * dt / 2, sn = Math.sin(h) / wl, c = Math.cos(h);
+        const dq = [b.w[0] * sn, b.w[1] * sn, b.w[2] * sn, c], q = b.q;
+        b.q = [dq[3] * q[0] + dq[0] * q[3] + dq[1] * q[2] - dq[2] * q[1],
+               dq[3] * q[1] - dq[0] * q[2] + dq[1] * q[3] + dq[2] * q[0],
+               dq[3] * q[2] + dq[0] * q[1] - dq[1] * q[0] + dq[2] * q[3],
+               dq[3] * q[3] - dq[0] * q[0] - dq[1] * q[1] - dq[2] * q[2]];
+        const ql = Math.hypot(...b.q); b.q = b.q.map(x => x / ql);
+      }
+    }
+  }
+  return { frames, nFrames, N, fps: CFG.fps };
+}
+
+
+</script>
+<script>window.__GLB__ = "";</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const { N, R, crate: C, box: B } = CFG;
+const stage = document.getElementById('stage');
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const sstep = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- renderer / scene ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const FOV = 34;
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0xb08a5c, 1.05));
+const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(3, 6, 5); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffb36b, 0.9); rim.position.set(-4, 2, -3); scene.add(rim);
+
+/* ---------- canvas textures ---------- */
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const FONT = '900 {S}px system-ui,-apple-system,"Segoe UI",sans-serif';
+const font = s => FONT.replace('{S}', s);
+
+const stickerTex = canvasTex(512, 800, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#e84e1c'; rr(g, 6, 6, w - 12, h - 12, 54); g.fill();
+  g.strokeStyle = '#f6f2eb'; g.lineWidth = 6; rr(g, 26, 26, w - 52, h - 52, 40); g.stroke();
+  g.fillStyle = '#f6f2eb'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = font(190); g.fillText('SOK', w / 2, h * 0.36);
+  g.font = font(34); g.fillText('COLD-PRESSED', w / 2, h * 0.56);
+  g.font = font(26); g.fillText('100% ORANGE • 1L', w / 2, h * 0.63);
+  g.beginPath(); g.arc(w / 2, h * 0.8, 70, 0, Math.PI * 2); g.fillStyle = '#ff941a'; g.fill();
+  g.strokeStyle = '#f6f2eb'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h * 0.8, 70, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#2f7a2a'; g.beginPath(); g.ellipse(w / 2 + 14, h * 0.8 - 66, 30, 14, -0.5, 0, Math.PI * 2); g.fill();
+});
+
+const woodTex = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = '#d9a566'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(${90 + Math.random() * 40},${55 + Math.random() * 30},25,${0.1 + Math.random() * 0.18})`; g.lineWidth = 1 + Math.random() * 2; const y = Math.random() * h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .3, y + Math.random() * 6 - 3, w * .7, y + Math.random() * 6 - 3, w, y + Math.random() * 4 - 2); g.stroke(); }
+});
+woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping;
+
+const kraftTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#c99a62'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '120,80,40' : '240,210,160'},${Math.random() * .12})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1); }
+});
+kraftTex.wrapS = kraftTex.wrapT = THREE.RepeatWrapping;
+
+const crateDecal = canvasTex(512, 200, (g, w, h) => {
+  g.clearRect(0, 0, w, h); g.fillStyle = '#e84e1c'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = font(150); g.fillText('SOK', w / 2, h * 0.46);
+  g.font = font(30); g.fillText('WHOLESALE • ORANGES', w / 2, h * 0.9);
+});
+
+const boxLabel = canvasTex(640, 460, (g, w, h) => {
+  g.fillStyle = '#f6f2eb'; rr(g, 4, 4, w - 8, h - 8, 26); g.fill();
+  g.strokeStyle = '#171717'; g.lineWidth = 6; rr(g, 16, 16, w - 32, h - 32, 18); g.stroke();
+  g.fillStyle = '#e84e1c'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = font(190); g.fillText('SOK', 44, h * 0.34);
+  g.fillStyle = '#171717'; g.font = font(30); g.fillText('WHOLESALE ORANGES • 12 KG', 44, h * 0.66);
+  g.font = '700 22px system-ui,sans-serif'; g.fillText('KEEP COOL • THIS SIDE UP', 44, h * 0.78);
+  for (let i = 0; i < 46; i++) { g.fillRect(44 + i * 8, h * 0.84, i % 3 === 0 ? 2 : 4, 38); }
+  g.fillStyle = '#e84e1c'; g.beginPath(); g.moveTo(w - 100, h * 0.5); g.lineTo(w - 60, h * 0.2); g.lineTo(w - 20, h * 0.5); g.closePath(); g.fill(); g.fillRect(w - 72, h * 0.48, 24, 70);
+});
+
+const tapeTex = canvasTex(256, 48, (g, w, h) => {
+  g.fillStyle = '#e84e1c'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#f6f2eb'; g.font = font(30); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('SOK  SOK', w / 2, h / 2 + 1);
+});
+tapeTex.wrapS = THREE.RepeatWrapping; tapeTex.repeat.set(7, 1);
+
+const orangeTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#f58a14'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,190,80,.35)' : 'rgba(190,80,0,.28)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+});
+const orangeBump = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#888'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1400; i++) { const v = 90 + Math.random() * 110 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+}, false);
+orangeTex.wrapS = orangeTex.wrapT = orangeBump.wrapS = orangeBump.wrapT = THREE.RepeatWrapping;
+
+/* ---------- carton ---------- */
+const cartonRoot = new THREE.Group();
+cartonRoot.rotation.order = 'ZYX';
+const CART_POS = new THREE.Vector3(-0.5, 1.0, 0);
+scene.add(cartonRoot);
+const cartonFlip = new THREE.Group(); cartonFlip.rotation.y = Math.PI; cartonRoot.add(cartonFlip);
+const sticker = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.7), new THREE.MeshBasicMaterial({ map: stickerTex, transparent: true, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -2 }));
+sticker.position.set(0, 0.15, 0.305); cartonRoot.add(sticker);
+
+function addFallbackCarton() {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.56, 2, 0.57), new THREE.MeshStandardMaterial({ color: 0xff941a, roughness: 0.5 }));
+  cartonFlip.add(m);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.5), new THREE.MeshStandardMaterial({ color: 0xf6f2eb })); top.position.y = 1.08; cartonFlip.add(top);
+}
+function b64ToBuf(b) { const s = atob(b); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
+let glbDone = false;
+setTimeout(() => { if (!glbDone) { const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:70px;left:12px;right:12px;z-index:40;background:#171717;color:#fff;padding:8px 12px;border-radius:10px;font:12px system-ui'; t.textContent = 'Carton model is taking a long time to decode…'; document.body.appendChild(t); } }, 9000);
+const glbReady = new Promise(async res => {
+  const loader = new GLTFLoader();
+  const ok = gltf => { glbDone = true; cartonFlip.add(gltf.scene); res(); };
+  const bad = e => { console.warn('GLB failed, using fallback carton', e); const t = document.createElement('div'); t.style.cssText = 'position:fixed;top:70px;left:12px;right:12px;z-index:40;background:#171717;color:#fff;padding:8px 12px;border-radius:10px;font:12px system-ui'; t.textContent = 'Carton model failed to load (' + (e && e.message || e) + ') — no placeholder shown.'; document.body.appendChild(t); res(); };
+  try {
+    const buf = window.__GLB__ ? b64ToBuf(window.__GLB__) : await (async () => { const r = await fetch('sok-carton.glb'); if (!r.ok) throw new Error('sok-carton.glb not found (' + r.status + ')'); return r.arrayBuffer(); })();
+    // iOS in-app browsers choke on ImageBitmap texture decoding; hide it so the loader uses plain <img>
+    const cib = window.createImageBitmap; window.createImageBitmap = undefined;
+    try { loader.parse(buf, '', ok, bad); } finally { window.createImageBitmap = cib; }
+  } catch (e) { bad(e); }
+});
+
+/* ---------- crate ---------- */
+const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85 });
+const crateRoot = new THREE.Group(); crateRoot.matrixAutoUpdate = false; scene.add(crateRoot);
+function bx(parent, w, h, d, x, y, z, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; }
+const hw = C.D / 2 + 0.08;
+bx(crateRoot, C.W + 0.16, 0.08, C.D + 0.16, 0, -0.04, 0, woodMat);
+[-0.32, 0.32].forEach(z => bx(crateRoot, C.W + 0.16, 0.06, 0.12, 0, -0.11, z, woodMat));
+[0.1, 0.35, 0.6].forEach(y => {
+  bx(crateRoot, C.W + 0.16, 0.2, 0.08, 0, y, C.D / 2 + 0.04, woodMat);
+  bx(crateRoot, C.W + 0.16, 0.2, 0.08, 0, y, -C.D / 2 - 0.04, woodMat);
+  bx(crateRoot, 0.08, 0.2, C.D + 0.16, -C.W / 2 - 0.04, y, 0, woodMat);
+});
+[[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => bx(crateRoot, 0.13, C.H + 0.04, 0.13, sx * (C.W / 2 + 0.06), C.H / 2 - 0.01, sz * (C.D / 2 + 0.06), woodMat));
+const decal = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.41), new THREE.MeshBasicMaterial({ map: crateDecal, transparent: true }));
+decal.position.set(0, 0.35, C.D / 2 + 0.085); crateRoot.add(decal);
+const gate = new THREE.Group(); gate.position.set(C.W / 2 + 0.04, 0, 0); crateRoot.add(gate);
+bx(gate, 0.08, C.Hg, C.D - 0.04, 0, C.Hg / 2, 0, woodMat);
+const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: 0xff941a, emissive: 0x5c2200, roughness: 0.15, transparent: true, opacity: 0.95 }));
+puddle.rotation.x = -Math.PI / 2; puddle.position.set(0, 0.012, 0); crateRoot.add(puddle);
+
+/* ---------- oranges ---------- */
+const orangeMat = new THREE.MeshStandardMaterial({ map: orangeTex, bumpMap: orangeBump, bumpScale: 1.6, roughness: 0.52 });
+const orangeGeo = new THREE.SphereGeometry(R, 28, 20);
+const calyxMat = new THREE.MeshStandardMaterial({ color: 0x2f6b25, roughness: 0.8 });
+const calyxGeo = new THREE.CylinderGeometry(0.04, 0.05, 0.012, 10);
+const oranges = [];
+const orangeGroup = new THREE.Group(); orangeGroup.matrixAutoUpdate = false; scene.add(orangeGroup);
+for (let i = 0; i < N; i++) {
+  const m = new THREE.Mesh(orangeGeo, orangeMat);
+  const c = new THREE.Mesh(calyxGeo, calyxMat); c.position.y = R * 0.985; m.add(c);
+  m.userData.i = i; m.visible = false; orangeGroup.add(m); oranges.push(m);
+}
+const tapT = new Float32Array(N);
+
+/* ---------- shipping box ---------- */
+const kraftMat = new THREE.MeshStandardMaterial({ map: kraftTex, roughness: 0.9 });
+const boxRoot = new THREE.Group(); scene.add(boxRoot);
+const boxInner = new THREE.Group(); boxRoot.add(boxInner);
+bx(boxInner, B.W, B.t, B.D, 0, B.t / 2, 0, kraftMat);
+bx(boxInner, B.t, B.H, B.D, -B.W / 2 + B.t / 2, B.H / 2, 0, kraftMat);
+bx(boxInner, B.t, B.H, B.D, B.W / 2 - B.t / 2, B.H / 2, 0, kraftMat);
+bx(boxInner, B.W, B.H, B.t, 0, B.H / 2, -B.D / 2 + B.t / 2, kraftMat);
+bx(boxInner, B.W, B.H, B.t, 0, B.H / 2, B.D / 2 - B.t / 2, kraftMat);
+const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.72), new THREE.MeshStandardMaterial({ map: boxLabel, roughness: 0.6 }));
+lab.position.set(0, 0.46, B.D / 2 + 0.003); boxInner.add(lab);
+const FW = 0.55;
+function flap(len, wid, hx, hy, hz, cx, cz, axis, sign) {
+  const g = new THREE.Group(); g.position.set(hx, hy, hz);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.025, wid), kraftMat); m.position.set(cx, 0, cz); g.add(m);
+  boxInner.add(g); return { g, axis, sign };
+}
+const flaps = {
+  L: flap(FW, B.D - 0.02, -B.W / 2, B.H, 0, FW / 2, 0, 'z', +1),
+  Rt: flap(FW, B.D - 0.02, B.W / 2, B.H, 0, -FW / 2, 0, 'z', -1),
+  F: flap(B.W - 0.02, FW, 0, B.H + 0.02, B.D / 2, 0, -FW / 2, 'x', +1),
+  Bk: flap(B.W - 0.02, FW, 0, B.H + 0.02, -B.D / 2, 0, FW / 2, 'x', -1)
+};
+const tapePlane = new THREE.Plane();
+const tapeMat = new THREE.MeshStandardMaterial({ map: tapeTex, roughness: 0.35, side: THREE.DoubleSide, clippingPlanes: [tapePlane], polygonOffset: true, polygonOffsetFactor: -2 });
+const tapeTop = new THREE.Mesh(new THREE.PlaneGeometry(B.W + 0.04, 0.24), tapeMat);
+tapeTop.rotation.x = -Math.PI / 2; tapeTop.position.set(0, B.H + 0.036, 0); boxInner.add(tapeTop);
+[-1, 1].forEach(s => {
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.38), tapeMat);
+  w.rotation.y = s * Math.PI / 2; w.position.set(s * (B.W / 2 + 0.004), B.H - 0.14, 0); boxInner.add(w);
+});
+
+/* ---------- stream ---------- */
+const juiceMat = new THREE.MeshStandardMaterial({ color: 0xff941a, emissive: 0x5c2200, roughness: 0.18, transparent: true, opacity: 0.93 });
+const streamGeo = new THREE.CylinderGeometry(0.05, 0.085, 1, 18); streamGeo.translate(0, -0.5, 0);
+const stream = new THREE.Mesh(streamGeo, juiceMat); stream.visible = false; scene.add(stream);
+const drops = [];
+const dropGeo = new THREE.SphereGeometry(0.045, 12, 12);
+for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(dropGeo, juiceMat); d.visible = false; d.userData.ph = i / 9; scene.add(d); drops.push(d); }
+
+/* ---------- physics playback ---------- */
+const SIM = simulate();
+const U_END = CFG.T.end;
+function uOfP(p) {
+  if (p < 0.22) return 0;
+  if (p < 0.40) return lerp(0, 2.7, (p - 0.22) / 0.18);
+  if (p < 0.50) return lerp(2.7, 3.0, (p - 0.40) / 0.10);
+  if (p < 0.74) return lerp(3.0, 7.2, (p - 0.50) / 0.24);
+  return 7.2;
+}
+const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion();
+function placeOranges(u, nowT) {
+  const fF = Math.min(SIM.nFrames - 1, u * 60), f0 = Math.floor(fF), f1 = Math.min(SIM.nFrames - 1, f0 + 1), t = fF - f0;
+  for (let i = 0; i < N; i++) {
+    const a = (f0 * N + i) * 8, b = (f1 * N + i) * 8, F = SIM.frames, m = oranges[i];
+    const sc = lerp(F[a + 7], F[b + 7], t);
+    if (sc < 0.01) { m.visible = false; continue; }
+    m.visible = true;
+    let by = 0, ss = 1;
+    if (tapT[i] > 0.003) { by = Math.sin((1 - tapT[i]) * Math.PI * 3) * tapT[i] * 0.16; ss = 1 + Math.sin((1 - tapT[i]) * Math.PI * 2) * tapT[i] * 0.12; tapT[i] *= 0.9; }
+    m.position.set(lerp(F[a], F[b], t), lerp(F[a + 1], F[b + 1], t) + by, lerp(F[a + 2], F[b + 2], t));
+    _q0.set(F[a + 3], F[a + 4], F[a + 5], F[a + 6]); _q1.set(F[b + 3], F[b + 4], F[b + 5], F[b + 6]);
+    m.quaternion.copy(_q0).slerp(_q1, t);
+    m.scale.setScalar(sc * ss);
+  }
+}
+
+/* ---------- interaction ---------- */
+let yaw = 0, yawV = 0, byaw = 0, byawV = 0, dragging = false, lastX = 0, downX = 0, downY = 0, downT = 0;
+let cartBounce = 0, boxBounce = 0, P = 0, Ps = 0;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+stage.addEventListener('pointerdown', e => { dragging = true; lastX = downX = e.clientX; downY = e.clientY; downT = performance.now(); yawV = 0; byawV = 0; });
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX; lastX = e.clientX;
+  if (Ps < 0.2) { yaw += dx * 0.013; yawV = dx * 0.013; }
+  else if (Ps > 0.88) { byaw = Math.max(-0.9, Math.min(0.9, byaw + dx * 0.01)); byawV = dx * 0.01; }
+}, { passive: true });
+window.addEventListener('pointercancel', () => { dragging = false; });
+window.addEventListener('pointerup', e => {
+  if (!dragging) return; dragging = false;
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8 || performance.now() - downT > 450) return;
+  const r = stage.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects([...oranges.filter(o => o.visible), cartonRoot, boxRoot], true);
+  if (!hits.length) return;
+  let o = hits[0].object;
+  while (o) {
+    if (o.userData && o.userData.i !== undefined) { tapT[o.userData.i] = 1; const i = o.userData.i; oranges.forEach((n, j) => { if (j !== i && n.visible && n.position.distanceTo(oranges[i].position) < 0.5) tapT[j] = Math.max(tapT[j], 0.5); }); break; }
+    if (o === cartonRoot) { if (Ps < 0.3) cartBounce = 1; break; }
+    if (o === boxRoot) { boxBounce = 1; break; }
+    o = o.parent;
+  }
+  if (navigator.vibrate) { try { navigator.vibrate(10); } catch {} }
+}, { passive: true });
+
+/* ---------- scroll / chapters ---------- */
+const track = document.getElementById('track');
+const cap = document.getElementById('cap'), capK = document.getElementById('capK'), capH = document.getElementById('capH'), capP = document.getElementById('capP'), cta = document.getElementById('cta');
+const chapters = [
+  [0.00, 0.08, 'Cold-pressed', 'Spin it. Tap it.', 'Drag to turn the carton — then scroll.'],
+  [0.08, 0.22, 'Pour', 'Tip it.', 'Fresh juice, straight from the grove.'],
+  [0.30, 0.52, 'From juice to fruit', 'Fresh oranges.', 'Tap an orange.'],
+  [0.54, 0.74, 'Wholesale crate', 'Tip the crate.', 'Packed and picked by the case.'],
+  [0.76, 0.90, 'Packed', 'Sealed. Shipped.', 'Straight to your door.']
+];
+let chIdx = -2;
+function setCaption(p) {
+  let idx = -1; for (let i = 0; i < chapters.length; i++) if (p >= chapters[i][0] && p < chapters[i][1]) idx = i;
+  if (idx === chIdx) return; chIdx = idx;
+  if (idx < 0) { cap.classList.add('hide'); return; }
+  cap.classList.add('hide');
+  setTimeout(() => { if (chIdx !== idx) return; capK.textContent = chapters[idx][2]; capH.textContent = chapters[idx][3]; capP.textContent = chapters[idx][4]; cap.classList.remove('hide'); }, 180);
+}
+function readScroll() { const total = Math.max(1, track.offsetHeight - innerHeight); P = clamp01(scrollY / total); }
+
+/* ---------- camera ---------- */
+const keys = [[0, -0.5, 1.0], [0.18, 0.1, 0.1], [0.34, 0.15, -0.9], [0.5, 0.3, -1.4], [0.62, 0.85, -2.1], [0.78, 1.3, -2.6], [1, 1.35, -2.75]];
+function camKey(p) {
+  for (let i = 0; i < keys.length - 1; i++) { const a = keys[i], b = keys[i + 1]; if (p <= b[0]) { const t = (p - a[0]) / (b[0] - a[0]); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; } }
+  const l = keys[keys.length - 1]; return [l[1], l[2]];
+}
+function resize() {
+  const w = stage.clientWidth || innerWidth, h = stage.clientHeight || innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- main loop ---------- */
+const tmp2 = new THREE.Vector3(), tmp = new THREE.Vector3(), spoutL = new THREE.Vector3(0.2, 0.99, 0);
+const pivL = new THREE.Vector3(C.W / 2, 0, 0), pivW = new THREE.Vector3(C.fx + C.W / 2, C.fy, 0);
+const mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), mC = new THREE.Matrix4();
+const clock = new THREE.Clock(); const tmpM = new THREE.Matrix4();
+let started = false;
+
+function frame() {
+  requestAnimationFrame(frame);
+  const t = clock.getElapsedTime();
+  readScroll();
+  Ps += (P - Ps) * (reduced ? 1 : 0.16);
+  const p = Ps;
+  setCaption(p);
+  cta.classList.toggle('show', p > 0.93);
+
+  // carton
+  if (!dragging) { yaw += yawV; yawV *= 0.92; if (Math.abs(yawV) < 0.0004) yawV = 0; byaw += byawV; byawV *= 0.9; byaw = Math.max(-0.9, Math.min(0.9, byaw)); if (Math.abs(byawV) < 0.0004) byawV = 0; }
+  if (!reduced && p < 0.03 && !dragging && yawV === 0) yaw += 0.003;
+  cartBounce *= 0.86; if (cartBounce < 0.002) cartBounce = 0;
+  boxBounce *= 0.88; if (boxBounce < 0.002) boxBounce = 0;
+  if (p < 0.85) { byaw *= 0.85; byawV = 0; }
+  const pourK = sstep(0.04, 0.18, p), exit = sstep(0.30, 0.40, p);
+  cartonRoot.position.set(CART_POS.x + exit * 0.3, CART_POS.y + exit * 4.4 + Math.sin(cartBounce * Math.PI * 3) * cartBounce * 0.14 + (p < 0.03 ? Math.sin(t * 1.4) * 0.03 : 0), 0);
+  cartonRoot.rotation.y = yaw * (1 - sstep(0.04, 0.16, p));
+  cartonRoot.rotation.z = -pourK * 112 * Math.PI / 180;
+  cartonRoot.scale.setScalar(1 + Math.sin(cartBounce * Math.PI) * cartBounce * 0.06);
+  cartonRoot.visible = exit < 1;
+  cartonRoot.updateMatrixWorld(true);
+
+  // crate
+  const u = uOfP(p);
+  const rise = -3.8 * (1 - sstep(0.06, 0.19, p)), lift = sstep(0.76, 0.86, p) * 5.8;
+  const a = -crateTilt(u);
+  mA.makeTranslation(0, rise + lift, 0);
+  mB.makeTranslation(pivW.x, pivW.y, pivW.z);
+  mC.makeRotationZ(a);
+  const mD = new THREE.Matrix4().makeTranslation(-pivL.x, -pivL.y, -pivL.z);
+  const phi = 38 * Math.PI / 180 * sstep(0.08, 0.2, p) * (1 - sstep(0.40, 0.50, p));
+  const mX = new THREE.Matrix4().makeTranslation(C.fx, C.fy, 0).multiply(new THREE.Matrix4().makeRotationX(phi)).multiply(new THREE.Matrix4().makeTranslation(-C.fx, -C.fy, 0));
+  crateRoot.matrix.copy(mA).multiply(mX).multiply(mB).multiply(mC).multiply(mD); crateRoot.matrixWorldNeedsUpdate = true;
+  orangeGroup.matrix.makeTranslation(0, rise, 0).multiply(mX); orangeGroup.matrixWorldNeedsUpdate = true;
+  crateRoot.visible = p > 0.055 && lift < 5.7;
+  gate.rotation.z = -gateOpen(u) * 125 * Math.PI / 180;
+  const pud = sstep(0.17, 0.22, p) * (1 - sstep(0.30, 0.37, p));
+  puddle.visible = pud > 0.01; puddle.scale.set(0.12 + 0.55 * pud, 0.12 + 0.42 * pud, 1);
+
+  // stream
+  const spout = tmp.copy(spoutL).applyMatrix4(cartonRoot.matrixWorld);
+  const flow = sstep(0.42, 0.6, pourK) * (1 - sstep(0.27, 0.33, p));
+  const targetY = tmp2.set(0, 0.03, 0).applyMatrix4(crateRoot.matrix).y;
+  if (flow > 0.02) {
+    const len = Math.max(0.05, (spout.y - targetY) * sstep(0.42, 0.62, pourK));
+    stream.visible = true; stream.position.copy(spout); stream.scale.set(flow, len, flow);
+    drops.forEach((d, i) => {
+      const k = (t * 1.5 + d.userData.ph) % 1;
+      d.visible = true; d.position.set(spout.x + Math.sin(t * 6 + i) * 0.05 * k, spout.y - k * len, 0.02 * Math.cos(t * 5 + i));
+      d.scale.setScalar((1 - k * 0.4) * flow);
+    });
+  } else { stream.visible = false; drops.forEach(d => d.visible = false); }
+
+  // oranges
+  placeOranges(u, t);
+
+  // box
+  const slide = sstep(0.38, 0.52, p);
+  const seal = sstep(0.93, 0.965, p) * (1 - sstep(0.965, 1, p));
+  boxRoot.position.set(B.cx + (1 - slide) * 3.6, B.by, 0);
+  boxRoot.rotation.y = byaw;
+  boxRoot.scale.set(1, 1 - 0.035 * seal - Math.sin(boxBounce * Math.PI * 3) * boxBounce * 0.03, 1);
+  boxRoot.visible = slide > 0.001;
+  const minor = 110 * (1 - sstep(0.74, 0.80, p)) * Math.PI / 180, major = 105 * (1 - sstep(0.80, 0.87, p)) * Math.PI / 180;
+  flaps.L.g.rotation.z = flaps.L.sign * minor; flaps.Rt.g.rotation.z = flaps.Rt.sign * minor;
+  flaps.F.g.rotation.x = flaps.F.sign * major; flaps.Bk.g.rotation.x = flaps.Bk.sign * major;
+  boxRoot.updateMatrixWorld(true);
+  if (p >= 0.74) { tmpM.makeTranslation(-B.cx, -B.by, 0); orangeGroup.matrix.copy(boxRoot.matrixWorld).multiply(tmpM); orangeGroup.matrixWorldNeedsUpdate = true; }
+  const reveal = sstep(0.87, 0.93, p);
+  const nW = new THREE.Vector3(-1, 0, 0).transformDirection(boxRoot.matrixWorld);
+  const pW = new THREE.Vector3(-B.W / 2 - 0.05 + reveal * (B.W + 0.12), 0, 0).applyMatrix4(boxInner.matrixWorld);
+  tapePlane.setFromNormalAndCoplanarPoint(nW, pW);
+
+  // camera
+  const [cx, cy] = camKey(p);
+  const visW = lerp(2.9, 3.6, sstep(0.18, 0.5, p)), visH = 4.3;
+  const dist = Math.max(visW / camera.aspect, visH) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+  const el = 0.2 + 1.2 * sstep(0.3, 0.6, p);
+  camera.position.set(cx, cy + el, dist); camera.lookAt(cx, cy, 0);
+
+  renderer.render(scene, camera);
+  if (!started) { started = true; window.__started = true; document.getElementById('load').classList.add('done'); }
+}
+window.__msg('3D engine loaded, decoding carton…');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
