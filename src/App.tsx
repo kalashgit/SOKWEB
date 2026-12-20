@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUpRight, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { Canvas } from "@react-three/fiber";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -17,7 +17,6 @@ const chapters = [
 
 export default function App() {
   const progress = useRef(0);
-  const [soundEnabled, setSoundEnabled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [modelError, setModelError] = useState(false);
 
@@ -78,10 +77,6 @@ export default function App() {
           <button onClick={() => scrollTo("product")}>The product</button>
         </nav>
         <div className="header-actions">
-          <button className="sound-toggle" onClick={() => setSoundEnabled((value) => !value)} aria-label={soundEnabled ? "Mute sound" : "Enable sound"} aria-pressed={soundEnabled}>
-            {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            <span>Sound {soundEnabled ? "on" : "off"}</span>
-          </button>
           <button className="menu-toggle" onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen} aria-label="Toggle navigation">
             <span /><span />
           </button>
@@ -107,7 +102,6 @@ export default function App() {
               <p className="chapter-label"><span>{chapter.number}</span> / {chapter.eyebrow}</p>
               <h2>{chapter.title.split("\n").map((line, index) => <span key={line + index}>{line}{index === 0 && <br />}</span>)}</h2>
               <p className="story-body">{chapter.body}</p>
-              {chapter.id === "product" && <p className="interaction-hint">DRAG TO ROTATE THE CARTON <span>↔</span></p>}
               {chapter.id === "closing" && <button className="outline-link" onClick={() => scrollTo("top")}>Back to the beginning <ArrowUpRight size={16} /></button>}
             </div>
             <span className="panel-index">{chapter.number} — 05</span>
@@ -118,12 +112,11 @@ export default function App() {
       <footer className="site-footer">
         <div className="footer-brand">SOK<span>®</span></div>
         <div className="footer-copy"><span>MEDITERRANEAN CITRUS</span><span>GREEK ORIGINS</span></div>
-        <a href="mailto:hello@sok.example" className="footer-contact">Get in touch <ArrowUpRight size={15} /></a>
+        <button className="footer-contact" onClick={() => scrollTo("top")}>Explore SOK <ArrowUpRight size={15} /></button>
         <p className="footer-legal">© {new Date().getFullYear()} SOK. ALL RIGHTS RESERVED.</p>
       </footer>
 
       {modelError && <div className="model-notice" role="status">The SOK 3D model could not be loaded. Check that /sok-carton.glb is available.</div>}
-      <div className="sound-state" aria-live="polite">{soundEnabled ? "Sound enabled" : "Sound muted"}</div>
     </main>
   );
 }
