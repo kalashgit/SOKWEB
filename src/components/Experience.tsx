@@ -1,23 +1,14 @@
-import { Component, useEffect, useLayoutEffect, useMemo, useRef, type ErrorInfo, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { ContactShadows, Float, useGLTF } from "@react-three/drei";
-import * as THREE from "three";
-import type { MutableRefObject } from "react";
 
-const CARTON_URL = new URL("../../sok-carton.glb", import.meta.url).href;
+import * as THREE from "three";
+
+
 const MOBILE_QUERY = "(max-width: 700px)";
 
 type ExperienceProps = {
-  progress: MutableRefObject<number>;
-  onModelError: () => void;
+  progress: React.MutableRefObject<number>;
 };
-
-class ModelErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(_error: Error, _info: ErrorInfo) { this.props.onError(); }
-  render() { return this.state.failed ? null : this.props.children; }
-}
 
 function useMobileQuality() {
   const mobile = useRef(typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches);
@@ -295,46 +286,6 @@ function JuiceScene() {
   );
 }
 
-function ProductRevealScene({ progress }: ExperienceProps) {
-  const { scene } = useGLTF(CARTON_URL);
-  const product = useMemo(() => scene.clone(true), [scene]);
-  const bounds = useMemo(() => {
-    const box = new THREE.Box3().setFromObject(product);
-    const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    return { center, scale: 2.8 / Math.max(size.y, 0.001) };
-  }, [product]);
-  const root = useRef<THREE.Group>(null);
-  useFrame(({ clock }, delta) => {
-    if (!root.current) return;
-    const p = progress.current;
-    const reveal = THREE.MathUtils.smoothstep(p, 0.68, 0.83);
-    const settle = THREE.MathUtils.smoothstep(p, 0.83, 0.94);
-    const targetRotation = -0.32 + settle * 0.56 + Math.sin(clock.elapsedTime * 0.16) * 0.025;
-    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, targetRotation, 3.5, delta);
-    root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, 0.025, 3, delta);
-    root.current.position.y = THREE.MathUtils.damp(root.current.position.y, -0.12 + Math.sin(clock.elapsedTime * 0.45) * 0.035, 3, delta);
-    root.current.scale.setScalar(bounds.scale * reveal);
-  });
-
-  return (
-    <group position={[0.65, -0.05, -55]}>
-      <group ref={root} scale={0}>
-        <group position={[-bounds.center.x, -bounds.center.y, -bounds.center.z]}>
-          <primitive object={product} />
-        </group>
-      </group>
-      <mesh position={[0.65, -1.42, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[2.9, 64]} />
-        <meshStandardMaterial color="#d8c8a9" roughness={0.8} />
-      </mesh>
-      <ContactShadows position={[0.65, -1.39, 0]} opacity={0.36} scale={5.5} blur={2.8} far={3.2} />
-      <pointLight position={[-3, 4.5, 3]} intensity={26} distance={13} color="#fff0d3" />
-      <pointLight position={[3.2, 2, -2]} intensity={13} distance={10} color="#ffb75c" />
-    </group>
-  );
-}
-
 const CAMERA_KEYS = [
   { at: 0, position: new THREE.Vector3(0, 1.1, 8), target: new THREE.Vector3(0, 0.45, -7) },
   { at: 0.28, position: new THREE.Vector3(0, 0.9, -12.8), target: new THREE.Vector3(0, 0, -20) },
@@ -379,13 +330,7 @@ export function Experience(props: ExperienceProps) {
       <GroveScene />
       <OrangeScene />
       <JuiceScene />
-      <Float speed={0.55} rotationIntensity={0.018} floatIntensity={0.025}>
-        <ModelErrorBoundary onError={props.onModelError}>
-          <ProductRevealScene {...props} />
-        </ModelErrorBoundary>
-      </Float>
     </>
   );
 }
 
-useGLTF.preload(CARTON_URL);
