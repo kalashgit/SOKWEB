@@ -1,6 +1,6 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, Html, useGLTF } from "@react-three/drei";
+import { ContactShadows, Environment, Html, Lightformer, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
 const CARTON_URL = new URL("../../sok-carton.glb", import.meta.url).href;
@@ -13,6 +13,7 @@ type ProductExperienceProps = {
 type ProductSceneProps = Pick<ProductExperienceProps, "progress"> & {
   rotation: MutableRefObject<{ x: number; y: number }>;
   dragging: MutableRefObject<boolean>;
+  mobile: boolean;
 };
 
 class ProductErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
@@ -47,7 +48,7 @@ function smoothRange(value: number, start: number, end: number) {
   return THREE.MathUtils.smoothstep(value, start, end);
 }
 
-function ProductModel({ progress, rotation, dragging }: ProductSceneProps) {
+function ProductModel({ progress, rotation, dragging, mobile }: ProductSceneProps) {
   const { scene } = useGLTF(CARTON_URL);
   const model = useMemo(() => {
     const clone = scene.clone(true);
@@ -111,6 +112,11 @@ function ProductModel({ progress, rotation, dragging }: ProductSceneProps) {
 
   return (
     <>
+      <Environment resolution={mobile ? 64 : 128} frames={1}>
+        <Lightformer form="rect" intensity={3.2} position={[-3.5, 4, 3]} rotation={[-0.45, -0.5, 0]} scale={[4.5, 3.2, 1]} color="#fff1d9" />
+        <Lightformer form="rect" intensity={2.1} position={[4, 1.8, 1]} rotation={[0, 0.65, 0]} scale={[2.2, 4.2, 1]} color="#ffd09a" />
+        <Lightformer form="rect" intensity={1.6} position={[0, 2.5, -4]} rotation={[0, Math.PI, 0]} scale={[4, 2.5, 1]} color="#fff8eb" />
+      </Environment>
       <ambientLight intensity={0.78} color="#fff4e2" />
       <hemisphereLight args={["#fff3df", "#6a583d", 0.75]} />
       <directionalLight
@@ -224,7 +230,7 @@ export function ProductExperience({ progress, onModelError }: ProductExperienceP
       >
         <Suspense fallback={<LoadingState />}>
           <ProductErrorBoundary onError={onModelError}>
-            <ProductModel progress={progress} rotation={rotation} dragging={dragging} />
+            <ProductModel progress={progress} rotation={rotation} dragging={dragging} mobile={isMobile} />
           </ProductErrorBoundary>
         </Suspense>
       </Canvas>}
