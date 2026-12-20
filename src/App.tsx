@@ -74,7 +74,7 @@ export default function App() {
           gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
         >
           <Suspense fallback={null}>
-            <Experience progress={progress} onModelError={() => setModelError(true)} />
+            <Experience progress={progress} />
           </Suspense>
         </Canvas>
       </div>
