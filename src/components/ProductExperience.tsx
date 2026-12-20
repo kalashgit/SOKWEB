@@ -103,7 +103,7 @@ function ProductModel({ progress, rotation, dragging }: ProductSceneProps) {
       pivot.current.rotation.x = THREE.MathUtils.damp(pivot.current.rotation.x, rotation.current.x, 9, delta);
       const reveal = smoothRange(p, 0.02, 0.18);
       const returnScale = 1 - smoothRange(p, 0.84, 1);
-      const scale = bounds.scale * THREE.MathUtils.lerp(0.985, 1, reveal) * THREE.MathUtils.lerp(1, 0.985, returnScale);
+      const scale = bounds.scale * THREE.MathUtils.lerp(0.92, 1, reveal) * THREE.MathUtils.lerp(1, 0.985, returnScale);
       pivot.current.scale.setScalar(scale);
       pivot.current.position.y = Math.sin(clock.elapsedTime * 0.5) * 0.025;
     }
