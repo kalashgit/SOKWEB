@@ -124,7 +124,7 @@ function ProductModel({ progress, rotation, dragging, mobile }: ProductSceneProp
         position={[-3.5, 5.5, 4.5]}
         intensity={3.1}
         color="#fff0d6"
-        shadow-mapSize={[isMobile ? 512 : 1024, isMobile ? 512 : 1024]}
+        shadow-mapSize={[mobile ? 512 : 1024, mobile ? 512 : 1024]}
         shadow-camera-near={0.1}
         shadow-camera-far={18}
         shadow-camera-left={-4}
@@ -149,7 +149,7 @@ function ProductModel({ progress, rotation, dragging, mobile }: ProductSceneProp
         scale={4.6}
         blur={2.6}
         far={3.5}
-        resolution={isMobile ? 256 : 512}
+        resolution={mobile ? 256 : 512}
         color="#3b2b1c"
       />
     </>
