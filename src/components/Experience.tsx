@@ -1,8 +1,10 @@
-import { Component, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { Component, useMemo, useRef, type ErrorInfo, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { ContactShadows, Float, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { MutableRefObject } from "react";
+
+const CARTON_URL = new URL("../../sok-carton.glb", import.meta.url).href;
 
 type ExperienceProps = {
   progress: MutableRefObject<number>;
@@ -56,8 +58,8 @@ function Grove() {
   return <group>{trees.map((tree, index) => <GroveTree key={index} {...tree} />)}</group>;
 }
 
-function ProductModel({ progress, onModelError }: ExperienceProps) {
-  const { scene } = useGLTF("/sok-carton.glb");
+function ProductModel({ progress }: Pick<ExperienceProps, "progress">) {
+  const { scene } = useGLTF(CARTON_URL);
   const product = useMemo(() => scene.clone(true), [scene]);
   const bounds = useMemo(() => {
     const box = new THREE.Box3().setFromObject(product);
@@ -120,7 +122,7 @@ export function Experience(props: ExperienceProps) {
       </mesh>
       <Float speed={0.55} rotationIntensity={0.025} floatIntensity={0.04}>
         <ModelErrorBoundary onError={props.onModelError}>
-          <ProductModel {...props} />
+          <ProductModel progress={props.progress} />
         </ModelErrorBoundary>
       </Float>
       <ContactShadows position={[0.75, -1.35, 0]} opacity={0.35} scale={5} blur={2.5} far={3.5} />
@@ -128,4 +130,4 @@ export function Experience(props: ExperienceProps) {
   );
 }
 
-useGLTF.preload("/sok-carton.glb");
+useGLTF.preload(CARTON_URL);
