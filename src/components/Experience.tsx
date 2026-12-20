@@ -198,6 +198,7 @@ function CitrusFruit({ position, scale, texture, spin = 0 }: {
 function OrangeScene() {
   const texture = useMemo(() => createCitrusTexture(), []);
   const mobile = useMobileQuality();
+  useEffect(() => () => texture?.dispose(), [texture]);
   const orbit = useRef<THREE.Group>(null);
   if (!texture) return null;
 
