@@ -1,4 +1,4 @@
-import { Component, Suspense, useCallback, useMemo, useRef, type ErrorInfo, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Html, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -49,7 +49,16 @@ function smoothRange(value: number, start: number, end: number) {
 
 function ProductModel({ progress, rotation, dragging }: ProductSceneProps) {
   const { scene } = useGLTF(CARTON_URL);
-  const model = useMemo(() => scene.clone(true), [scene]);
+  const model = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+    return clone;
+  }, [scene]);
   const pivot = useRef<THREE.Group>(null);
   const cameraTarget = useRef(new THREE.Vector3(0, 0, 0));
   const cameraPosition = useRef(new THREE.Vector3(0, 0.05, 7.1));
@@ -109,7 +118,7 @@ function ProductModel({ progress, rotation, dragging }: ProductSceneProps) {
         position={[-3.5, 5.5, 4.5]}
         intensity={3.1}
         color="#fff0d6"
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[isMobile ? 512 : 1024, isMobile ? 512 : 1024]}
         shadow-camera-near={0.1}
         shadow-camera-far={18}
         shadow-camera-left={-4}
@@ -134,7 +143,7 @@ function ProductModel({ progress, rotation, dragging }: ProductSceneProps) {
         scale={4.6}
         blur={2.6}
         far={3.5}
-        resolution={512}
+        resolution={isMobile ? 256 : 512}
         color="#3b2b1c"
       />
     </>
@@ -142,13 +151,31 @@ function ProductModel({ progress, rotation, dragging }: ProductSceneProps) {
 }
 
 export function ProductExperience({ progress, onModelError }: ProductExperienceProps) {
+  const [isNearViewport, setIsNearViewport] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const rotation = useRef({ x: 0.025, y: -0.28 });
   const dragging = useRef(false);
   const lastPointer = useRef({ x: 0, y: 0 });
   const pointerId = useRef<number | null>(null);
   const stage = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    setIsMobile(window.matchMedia("(max-width: 700px)").matches);
+    const element = stage.current;
+    if (!element) return;
+    if (!("IntersectionObserver" in window)) {
+      setIsNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsNearViewport(entry.isIntersecting);
+    }, { rootMargin: "120px 0px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button")) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     dragging.current = true;
     pointerId.current = event.pointerId;
@@ -189,9 +216,9 @@ export function ProductExperience({ progress, onModelError }: ProductExperienceP
       onLostPointerCapture={() => { dragging.current = false; pointerId.current = null; }}
       aria-label="Interactive 3D view of the SOK carton. Drag horizontally to rotate and vertically to tilt."
     >
-      <Canvas
+      {isNearViewport && <Canvas
         shadows
-        dpr={[1, 1.35]}
+        dpr={isMobile ? 1 : [1, 1.35]}
         camera={{ position: [0, 0.05, 7.1], fov: 29, near: 0.1, far: 30 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
@@ -200,7 +227,8 @@ export function ProductExperience({ progress, onModelError }: ProductExperienceP
             <ProductModel progress={progress} rotation={rotation} dragging={dragging} />
           </ProductErrorBoundary>
         </Suspense>
-      </Canvas>
+      </Canvas>}
+      {!isNearViewport && <div className="product-stage-idle" aria-hidden="true" />}
       <div className="product-view-controls" aria-label="Product rotation controls">
         <button type="button" onClick={() => rotateBy(-0.45)} aria-label="Rotate carton left">←</button>
         <span>DRAG TO ROTATE</span>
@@ -211,4 +239,3 @@ export function ProductExperience({ progress, onModelError }: ProductExperienceP
   );
 }
 
-useGLTF.preload(CARTON_URL);
