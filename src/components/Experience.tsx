@@ -1,4 +1,4 @@
-import { Component, useMemo, useRef, type ErrorInfo, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, type ErrorInfo, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { ContactShadows, Float, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -59,7 +59,7 @@ function createCitrusTexture() {
   return texture;
 }
 
-function GroveScene({ progress }: ExperienceProps) {
+function GroveScene() {
   const mobile = useMobileQuality();
   const leaves = useRef<THREE.InstancedMesh>(null);
   const trunks = useRef<THREE.InstancedMesh>(null);
@@ -108,7 +108,7 @@ function GroveScene({ progress }: ExperienceProps) {
     return { leafMatrices, trunkMatrices, fruitMatrices };
   }, [mobile]);
 
-  useMemo(() => {
+  useLayoutEffect(() => {
     const apply = (mesh: THREE.InstancedMesh | null, matrices: THREE.Matrix4[]) => {
       if (!mesh) return;
       matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
@@ -118,6 +118,15 @@ function GroveScene({ progress }: ExperienceProps) {
     apply(trunks.current, grove.trunkMatrices);
     apply(fruit.current, grove.fruitMatrices);
   }, [grove]);
+
+  useEffect(() => () => {
+    trunkGeometry.dispose();
+    leafGeometry.dispose();
+    fruitGeometry.dispose();
+    trunkMaterial.dispose();
+    leafMaterial.dispose();
+    fruitMaterial.dispose();
+  }, [trunkGeometry, leafGeometry, fruitGeometry, trunkMaterial, leafMaterial, fruitMaterial]);
 
   useFrame(({ clock }) => {
     const time = clock.elapsedTime;
@@ -130,18 +139,9 @@ function GroveScene({ progress }: ExperienceProps) {
   return (
     <group position={[0, -1.15, 0]}>
       <group ref={wind}>
-        <instancedMesh ref={trunks} args={[undefined, undefined, grove.trunkMatrices.length]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.09, 0.17, 1, 7]} />
-          <meshStandardMaterial color="#765238" roughness={1} />
-        </instancedMesh>
-        <instancedMesh ref={leaves} args={[undefined, undefined, grove.leafMatrices.length]} castShadow>
-          <icosahedronGeometry args={[1, 1]} />
-          <meshStandardMaterial color="#315a35" roughness={0.94} />
-        </instancedMesh>
-        <instancedMesh ref={fruit} args={[undefined, undefined, grove.fruitMatrices.length]} castShadow>
-          <sphereGeometry args={[1, 10, 8]} />
-          <meshStandardMaterial color="#f28a24" roughness={0.52} />
-        </instancedMesh>
+        <instancedMesh ref={trunks} args={[trunkGeometry, trunkMaterial, grove.trunkMatrices.length]} castShadow receiveShadow />
+        <instancedMesh ref={leaves} args={[leafGeometry, leafMaterial, grove.leafMatrices.length]} castShadow />
+        <instancedMesh ref={fruit} args={[fruitGeometry, fruitMaterial, grove.fruitMatrices.length]} castShadow />
       </group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -8]} receiveShadow>
         <planeGeometry args={[50, 42]} />
@@ -380,7 +380,7 @@ export function Experience(props: ExperienceProps) {
       <hemisphereLight args={["#fff3dc", "#40502c", 1.05]} />
       <directionalLight castShadow position={[-4, 8, 5]} intensity={mobile ? 2.2 : 3.1} color="#fff0d3" shadow-mapSize={[mobile ? 512 : 1024, mobile ? 512 : 1024]} />
       <directionalLight position={[5, 3, -4]} intensity={1.5} color="#ffad54" />
-      <GroveScene {...props} />
+      <GroveScene />
       <OrangeScene />
       <JuiceScene />
       <Float speed={0.55} rotationIntensity={0.018} floatIntensity={0.025}>
