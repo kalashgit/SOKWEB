@@ -46,10 +46,10 @@ function GroveTree({ position, scale = 1 }: { position: [number, number, number]
 function Grove() {
   const trees = useMemo(() => {
     const values: Array<{ position: [number, number, number]; scale: number }> = [];
-    for (let row = 0; row < 4; row++) {
-      for (let column = 0; column < 8; column++) {
-        const x = (column - 3.5) * 2.4 + (row % 2) * 0.65;
-        const z = -5 - row * 3.5;
+    for (let row = 0; row < 3; row++) {
+      for (let column = 0; column < 5; column++) {
+        const x = (column - 2) * 3 + (row % 2) * 0.7;
+        const z = -5 - row * 4.5;
         values.push({ position: [x, -1.35, z], scale: 0.8 + ((column + row) % 3) * 0.12 });
       }
     }
