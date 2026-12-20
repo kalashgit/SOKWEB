@@ -41,8 +41,7 @@ export default function App() {
         onUpdate: (self) => { productProgress.current = self.progress; }
       });
 
-      const motion = gsap.matchMedia();
-      motion.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const intro = gsap.timeline({ defaults: { ease: "power2.out" } });
         intro.fromTo(".hero-content > *",
           { y: 24, autoAlpha: 0 },
@@ -77,7 +76,7 @@ export default function App() {
             }
           });
         });
-      });
+      }
     });
 
     return () => context.revert();
@@ -94,7 +93,7 @@ export default function App() {
 
   const scrollTo = (id: string) => {
     setMenuOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   };
 
   return (
