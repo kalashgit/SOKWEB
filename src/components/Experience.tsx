@@ -64,6 +64,12 @@ function GroveScene() {
   const leaves = useRef<THREE.InstancedMesh>(null);
   const trunks = useRef<THREE.InstancedMesh>(null);
   const fruit = useRef<THREE.InstancedMesh>(null);
+  const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.09, 0.17, 1, 7), []);
+  const leafGeometry = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
+  const fruitGeometry = useMemo(() => new THREE.SphereGeometry(1, 10, 8), []);
+  const trunkMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: "#765238", roughness: 1 }), []);
+  const leafMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: "#315a35", roughness: 0.94 }), []);
+  const fruitMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f28a24", roughness: 0.52 }), []);
   const wind = useRef<THREE.Group>(null);
 
   const grove = useMemo(() => {
@@ -298,17 +304,6 @@ function ProductRevealScene({ progress }: ExperienceProps) {
     return { center, scale: 2.8 / Math.max(size.y, 0.001) };
   }, [product]);
   const root = useRef<THREE.Group>(null);
-  const materialState = useMemo(() => {
-    const materials = new Set<THREE.Material>();
-    product.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        const list = Array.isArray(object.material) ? object.material : [object.material];
-        list.forEach((material) => materials.add(material));
-      }
-    });
-    return Array.from(materials);
-  }, [product]);
-
   useFrame(({ clock }, delta) => {
     if (!root.current) return;
     const p = progress.current;
