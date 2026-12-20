@@ -40,4 +40,6 @@ The previous single-file Three.js experience is preserved in `legacy/index.html`
 
 ## Current scope
 
-Step 2 establishes the responsive page, navigation, scroll-linked scene progression, procedural grove environment and actual GLB product viewport. The detailed citrus macro scene, liquid sequence, final independent product-inspection controls, sound system and full QA audit remain later steps.
+Step 3A adds four coordinated cinematic environments: an instanced Mediterranean grove, a macro citrus composition with a procedural peel texture, an animated orange-juice sequence, and the final reveal of the supplied SOK GLB. A shared normalized scroll-progress value drives camera keyframes across all four scenes. Grove geometry is instanced to reduce draw calls, mobile scene density and shadow-map resolution are reduced, and locally created grove resources are disposed on unmount.
+
+The actual carton GLB remains the source of truth. Its geometry and materials are not replaced; the scene bounds are used only for centering and presentation scale. The product inspection controls, sound system and full device QA audit remain later steps.
