@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Experience } from "./components/Experience";
+import { ProductExperience } from "./components/ProductExperience";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -17,6 +18,7 @@ const chapters = [
 
 export default function App() {
   const progress = useRef(0);
+  const productProgress = useRef(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [modelError, setModelError] = useState(false);
 
@@ -28,6 +30,14 @@ export default function App() {
         end: "bottom bottom",
         scrub: 0.8,
         onUpdate: (self) => { progress.current = self.progress; }
+      });
+
+      ScrollTrigger.create({
+        trigger: "#product",
+        start: "top bottom",
+        end: "bottom top",
+        scrub: 0.65,
+        onUpdate: (self) => { productProgress.current = self.progress; }
       });
 
       gsap.utils.toArray<HTMLElement>(".story-copy").forEach((element) => {
@@ -97,13 +107,15 @@ export default function App() {
 
       <section className="journey" id="journey" aria-label="The SOK story">
         {chapters.map((chapter) => (
-          <article className={`story-panel story-${chapter.align}`} id={chapter.id} key={chapter.id}>
+          <article className={`story-panel story-${chapter.align} ${chapter.id === "product" ? "story-product" : ""}`} id={chapter.id} key={chapter.id}>
             <div className="story-copy">
               <p className="chapter-label"><span>{chapter.number}</span> / {chapter.eyebrow}</p>
               <h2>{chapter.title.split("\n").map((line, index) => <span key={line + index}>{line}{index === 0 && <br />}</span>)}</h2>
               <p className="story-body">{chapter.body}</p>
+              {chapter.id === "product" && <p className="interaction-hint"><span>↔</span> DRAG TO ROTATE · SCROLL TO INSPECT</p>}
               {chapter.id === "closing" && <button className="outline-link" onClick={() => scrollTo("top")}>Back to the beginning <ArrowUpRight size={16} /></button>}
             </div>
+            {chapter.id === "product" && <ProductExperience progress={productProgress} onModelError={() => setModelError(true)} />}
             <span className="panel-index">{chapter.number} — 05</span>
           </article>
         ))}
@@ -116,7 +128,7 @@ export default function App() {
         <p className="footer-legal">© {new Date().getFullYear()} SOK. ALL RIGHTS RESERVED.</p>
       </footer>
 
-      {modelError && <div className="model-notice" role="status">The SOK 3D model could not be loaded. Check that /sok-carton.glb is available.</div>}
+      {modelError && <div className="model-notice" role="status">The SOK 3D model could not be loaded. The original carton asset could not be read.</div>}
     </main>
   );
 }
