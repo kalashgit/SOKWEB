@@ -32,7 +32,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outlin
 .wordmark { cursor: pointer; }
 .wordmark span, .footer-brand span { margin-left: 2px; vertical-align: top; font-size: .48rem; letter-spacing: 0; }
 .main-nav { display: flex; align-items: center; gap: clamp(20px, 3.6vw, 54px); }
-.main-nav button, .sound-toggle, .menu-toggle { border: 0; background: none; cursor: pointer; }
+.main-nav button, .menu-toggle { border: 0; background: none; cursor: pointer; }
 .main-nav button { padding: 8px 0; color: rgba(23,61,43,.78); font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; transition: color .2s ease; }
 .main-nav button:hover { color: var(--orange); }
 .header-actions { display: flex; align-items: center; gap: 18px; }
