@@ -36,7 +36,7 @@ export default function App() {
           {
             y: 0, autoAlpha: 1, duration: 0.8, ease: "power2.out",
             scrollTrigger: {
-              trigger: element.closest(".story-panel"),
+              trigger: element.closest(".story-panel") ?? element,
               start: "top 72%",
               end: "top 28%",
               toggleActions: "play reverse play reverse"
