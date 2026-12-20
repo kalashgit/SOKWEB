@@ -265,3 +265,38 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outlin
 
 .story-product .panel-index { z-index: 5; }
 .product-stage-idle { position: absolute; inset: 0; background: transparent; }
+
+
+/* Step 3C — compact interface, scene transitions and sound controls. */
+.site-header { gap: 20px; }
+.header-actions { min-width: 90px; justify-content: flex-end; }
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 0 7px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--forest);
+  cursor: pointer;
+  font-size: .59rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.sound-toggle svg { width: 16px; height: 16px; stroke-width: 1.7; }
+.sound-toggle[aria-pressed="true"] { color: #b96720; }
+.sound-toggle:focus-visible, .menu-toggle:focus-visible { outline: 2px solid var(--orange); outline-offset: 5px; }
+.story-panel { transition: background-color .35s ease; }
+.main-nav button[aria-current="location"] { color: var(--orange); }
+@media (max-width: 700px) {
+  .site-header { gap: 10px; }
+  .header-actions { min-width: 92px; gap: 9px; }
+  .sound-toggle { gap: 0; min-width: 34px; padding: 7px; }
+  .sound-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .menu-toggle { width: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-panel { transition: none; }
+}
