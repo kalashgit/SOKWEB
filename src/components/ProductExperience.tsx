@@ -195,8 +195,6 @@ export function ProductExperience({ progress, onModelError }: ProductExperienceP
         camera={{ position: [0, 0.05, 7.1], fov: 29, near: 0.1, far: 30 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
-        <color attach="background" args={["#e9dfcc"]} />
-        <fog attach="fog" args={["#e9dfcc", 13, 26]} />
         <Suspense fallback={<LoadingState />}>
           <ProductErrorBoundary onError={onModelError}>
             <ProductModel progress={progress} rotation={rotation} dragging={dragging} />
