@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Experience } from "./components/Experience";
 import { ProductExperience } from "./components/ProductExperience";
+import { SoundToggle } from "./components/SoundToggle";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -40,24 +41,56 @@ export default function App() {
         onUpdate: (self) => { productProgress.current = self.progress; }
       });
 
-      gsap.utils.toArray<HTMLElement>(".story-copy").forEach((element) => {
-        gsap.fromTo(element,
-          { y: 42, autoAlpha: 0 },
-          {
-            y: 0, autoAlpha: 1, duration: 0.8, ease: "power2.out",
-            scrollTrigger: {
-              trigger: element.closest(".story-panel") ?? element,
-              start: "top 72%",
-              end: "top 28%",
-              toggleActions: "play reverse play reverse"
-            }
-          }
+      const motion = gsap.matchMedia();
+      motion.add("(prefers-reduced-motion: no-preference)", () => {
+        const intro = gsap.timeline({ defaults: { ease: "power2.out" } });
+        intro.fromTo(".hero-content > *",
+          { y: 24, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.85, stagger: 0.12, clearProps: "all" }
         );
+
+        gsap.utils.toArray<HTMLElement>(".story-copy").forEach((element) => {
+          gsap.fromTo(element,
+            { y: 42, autoAlpha: 0 },
+            {
+              y: 0, autoAlpha: 1, duration: 0.8, ease: "power2.out",
+              scrollTrigger: {
+                trigger: element.closest(".story-panel") ?? element,
+                start: "top 72%",
+                end: "top 28%",
+                toggleActions: "play reverse play reverse"
+              }
+            }
+          );
+        });
+
+        const sceneTints = ["#e8dfcd", "#e5d7bf", "#ead8bc", "#e9dfcc", "#d9dfd0"];
+        gsap.utils.toArray<HTMLElement>(".story-panel").forEach((panel, index) => {
+          gsap.to(panel, {
+            backgroundColor: sceneTints[index] ?? "#f5f0e6",
+            ease: "power3.inOut",
+            scrollTrigger: {
+              trigger: panel,
+              start: "top 78%",
+              end: "top 22%",
+              scrub: 0.7
+            }
+          });
+        });
       });
     });
 
     return () => context.revert();
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   const scrollTo = (id: string) => {
     setMenuOpen(false);
@@ -81,13 +114,14 @@ export default function App() {
 
       <header className="site-header">
         <button className="wordmark" onClick={() => scrollTo("top")} aria-label="SOK home">SOK<span>®</span></button>
-        <nav className={menuOpen ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
+        <nav id="primary-navigation" className={menuOpen ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
           <button onClick={() => scrollTo("journey")}>Explore</button>
           <button onClick={() => scrollTo("grove")}>Our story</button>
           <button onClick={() => scrollTo("product")}>The product</button>
         </nav>
         <div className="header-actions">
-          <button className="menu-toggle" onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen} aria-label="Toggle navigation">
+          <SoundToggle />
+          <button className="menu-toggle" onClick={() => setMenuOpen((value) => !value)} aria-controls="primary-navigation" aria-expanded={menuOpen} aria-label={menuOpen ? "Close navigation" : "Open navigation"}>
             <span /><span />
           </button>
         </div>
