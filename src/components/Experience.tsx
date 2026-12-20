@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 
 import * as THREE from "three";
@@ -7,7 +7,7 @@ import * as THREE from "three";
 const MOBILE_QUERY = "(max-width: 700px)";
 
 type ExperienceProps = {
-  progress: React.MutableRefObject<number>;
+  progress: MutableRefObject<number>;
 };
 
 function useMobileQuality() {
