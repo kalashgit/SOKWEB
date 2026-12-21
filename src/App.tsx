@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Experience } from "./components/Experience";
 import { ProductExperience } from "./components/ProductExperience";
 import { SoundToggle } from "./components/SoundToggle";
+import { HeroVideo } from "./components/HeroVideo";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -127,6 +128,7 @@ export default function App() {
       </header>
 
       <section className="hero" id="top">
+        <HeroVideo />
         <div className="hero-grain" />
         <div className="hero-content">
           <p className="eyebrow"><span /> MEDITERRANEAN CITRUS · GREEK ORIGINS</p>
